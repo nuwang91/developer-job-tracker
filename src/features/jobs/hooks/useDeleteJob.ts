@@ -7,7 +7,8 @@ export const useDeleteJob = () => {
   const queryClient = useQueryClient()
   const deleteJobMutation = useMutation({
     mutationFn: deleteJob,
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: jobKeys.detail(id) })
       queryClient.invalidateQueries({ queryKey: jobKeys.all })
       queryClient.invalidateQueries({ queryKey: statsKeys.all })
     },

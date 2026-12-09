@@ -38,7 +38,7 @@ export function JobsPage() {
   const { data, isFetching, error, jobStatus, refetch } = useJobs()
 
   const { deleteJobMutation } = useDeleteJob()
-  const jobs: JobApplication[] = jobStatus === 'success' || isFetching ? (data ?? []) : []
+  const jobs: JobApplication[] = data ?? []
   const visibleJobs: JobApplication[] = jobs
     .filter((job) => {
       if (deferredSearchText === '') return true
@@ -152,7 +152,7 @@ export function JobsPage() {
       {jobStatus === 'success' && jobs.length === 0 && (
         <EmptyState title="No applications yet" icon={<Briefcase />}></EmptyState>
       )}
-      {jobStatus === 'error' && (
+      {jobStatus === 'error' && !data && (
         <ErrorState
           title="Couldn’t load applications"
           icon={<AlertCircle />}

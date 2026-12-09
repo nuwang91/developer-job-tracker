@@ -39,6 +39,9 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
 
   const { deleteJobMutation } = useDeleteJob()
 
+  const isNotFound =
+    error instanceof ApiError && error.info.type === 'http' && error.info.status === 404
+
   const onEditSuccess = () => {
     toast.add({
       type: 'success',
@@ -82,29 +85,23 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
         </>
       )}
 
-      {jobStatus === 'error' &&
-        error instanceof ApiError &&
-        error.info.type === 'http' &&
-        error.info.status === 404 && (
-          <EmptyState
-            title="Application not found"
-            icon={<AlertCircle />}
-            description={error.message}
-            action={<Link to="/jobs">← All applications</Link>}
-          ></EmptyState>
-        )}
+      {jobStatus === 'error' && isNotFound && (
+        <EmptyState
+          title="Application not found"
+          icon={<AlertCircle />}
+          description={error.message}
+          action={<Link to="/jobs">← All applications</Link>}
+        ></EmptyState>
+      )}
 
-      {jobStatus === 'error' &&
-        error instanceof ApiError &&
-        error.info.type === 'http' &&
-        error.info.status !== 404 && (
-          <ErrorState
-            title="Couldn't load application"
-            icon={<AlertCircle />}
-            description={error.message}
-            onRetry={refetch}
-          ></ErrorState>
-        )}
+      {jobStatus === 'error' && !isNotFound && !data && (
+        <ErrorState
+          title="Couldn't load application"
+          icon={<AlertCircle />}
+          description={error?.message}
+          onRetry={refetch}
+        ></ErrorState>
+      )}
 
       {(jobStatus === 'success' || isFetching) && data && (
         <>
