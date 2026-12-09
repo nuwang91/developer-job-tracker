@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { JobForm } from '@/features/jobs/components/JobForm'
 import type { JobApplication, JobInput } from '@/features/jobs/types'
-import { updateJob } from '@/features/jobs/api'
+import { useUpdateJob } from '../hooks/useUpdateJob'
 
 type EditJobDialogProps = {
   trigger: ReactElement
@@ -19,10 +19,17 @@ type EditJobDialogProps = {
 
 export const EditJobDialog = ({ trigger, onUpdateJob, currentValues }: EditJobDialogProps) => {
   const [open, setOpen] = useState(false)
+  const updateJobMutation = useUpdateJob()
   const onSave = async (values: JobInput) => {
-    await updateJob(currentValues.id, { ...values })
-    setOpen(false)
-    onUpdateJob()
+    await updateJobMutation.mutateAsync(
+      { id: currentValues.id, values },
+      {
+        onSuccess: () => {
+          setOpen(false)
+          onUpdateJob()
+        },
+      },
+    )
   }
   const { company, role, status, notes } = currentValues
   return (

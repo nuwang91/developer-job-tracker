@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { JobForm } from '@/features/jobs/components/JobForm'
 import type { JobInput } from '@/features/jobs/types'
-import { createJob } from '@/features/jobs/api'
+import { useCreateJob } from '../hooks/useCreateJob'
 
 type CreateJobDialogProps = {
   trigger: ReactElement
@@ -18,10 +18,14 @@ type CreateJobDialogProps = {
 
 export const CreateJobDialog = ({ trigger, onCreated }: CreateJobDialogProps) => {
   const [open, setOpen] = useState(false)
+  const createJobMutation = useCreateJob()
   const onSave = async (values: JobInput) => {
-    await createJob(values)
-    setOpen(false)
-    onCreated()
+    await createJobMutation.mutateAsync(values, {
+      onSuccess: () => {
+        setOpen(false)
+        onCreated()
+      },
+    })
   }
   return (
     <Dialog open={open} onOpenChange={setOpen}>

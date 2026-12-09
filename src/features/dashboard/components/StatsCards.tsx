@@ -1,11 +1,15 @@
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { use } from 'react'
-import { loadStats } from '@/features/dashboard/stats'
 import { STATS } from '@/features/dashboard/types'
 import { StatsGrid } from '@/features/dashboard/components/StatsGrid'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { getDashboardStats } from '../api'
+import { statsKeys } from '../queryKeys'
 
 export const StatsCards = () => {
-  const stats = use(loadStats())
+  const { data } = useSuspenseQuery({
+    queryKey: statsKeys.all,
+    queryFn: getDashboardStats,
+  })
   return (
     <StatsGrid>
       {STATS.map(({ key, label }) => {
@@ -13,7 +17,7 @@ export const StatsCards = () => {
           <Card key={key}>
             <CardHeader>
               <CardDescription>{label}</CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{stats[key]}</CardTitle>
+              <CardTitle className="text-3xl tabular-nums">{data?.[key]}</CardTitle>
             </CardHeader>
           </Card>
         )
