@@ -7,7 +7,6 @@ import {
   isValidStatus,
 } from '@/features/jobs/types'
 import { Spinner } from '@/components/ui/spinner'
-import { deleteJob } from '@/features/jobs/api'
 import { ApiError } from '@/lib/ApiError'
 import { toast } from '@/components/ui/toast'
 import { useJobs } from '@/features/jobs/hooks/useJobs'
@@ -20,9 +19,7 @@ import { CreateJobDialog } from '@/features/jobs/components/CreateJobDialog'
 import { useSearchParams } from 'react-router'
 import { useDeferredValue, ViewTransition } from 'react'
 import { cn } from '@/lib/utils'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { jobKeys } from '../features/jobs/queryKeys'
-import { statsKeys } from '../features/dashboard/queryKeys'
+import { useDeleteJob } from '../features/jobs/hooks/useDeleteJob'
 
 export function JobsPage() {
   const [searchParam, setSearchParam] = useSearchParams()
@@ -40,11 +37,7 @@ export function JobsPage() {
 
   const { data, isFetching, error, jobStatus, refetch } = useJobs()
 
-  const queryClient = useQueryClient()
-  const deleteJobMutation = useMutation({
-    mutationFn: deleteJob,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
-  })
+  const { deleteJobMutation } = useDeleteJob()
   const jobs: JobApplication[] = jobStatus === 'success' || isFetching ? (data ?? []) : []
   const visibleJobs: JobApplication[] = jobs
     .filter((job) => {
@@ -59,16 +52,14 @@ export function JobsPage() {
       return job.status === deferredStatus
     })
 
-  const onJobDelete = (id: string) => {
-    deleteJobMutation.mutate(id, {
+  const onJobDelete = async (id: string) => {
+    await deleteJobMutation.mutateAsync(id, {
       onSuccess: () => {
         toast.add({
           type: 'success',
           title: 'Job deleted Successfully',
           priority: 'high',
         })
-        queryClient.invalidateQueries({ queryKey: jobKeys.all })
-        queryClient.invalidateQueries({ queryKey: statsKeys.all })
       },
       onError: (e) => {
         if (e instanceof ApiError) {
@@ -96,8 +87,6 @@ export function JobsPage() {
       title: 'Job Created Successfully',
       priority: 'high',
     })
-    queryClient.invalidateQueries({ queryKey: jobKeys.all })
-    queryClient.invalidateQueries({ queryKey: statsKeys.all })
   }
 
   return (

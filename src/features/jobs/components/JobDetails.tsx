@@ -6,7 +6,6 @@ import { AlertCircle, Pencil, Trash } from 'lucide-react'
 import { EditJobDialog } from './EditJobDialog'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
-import { deleteJob } from '@/features/jobs/api'
 import { ApiError } from '@/lib/ApiError'
 import { useJob } from '@/features/jobs/hooks/useJob'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,9 +15,10 @@ import { JobInterviews } from './JobInterviews'
 import { SectionSwitcher } from '@/components/SectionSwitcher'
 import { Activity, useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { jobKeys } from '../queryKeys'
 import { statsKeys } from '../../dashboard/queryKeys'
+import { useDeleteJob } from '../hooks/useDeleteJob'
 
 export type JobDetailsProps = {
   id: string
@@ -39,10 +39,7 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
 
   const queryClient = useQueryClient()
 
-  const deleteJobMutation = useMutation({
-    mutationFn: deleteJob,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
-  })
+  const { deleteJobMutation } = useDeleteJob()
 
   const onEditSuccess = () => {
     toast.add({
@@ -50,12 +47,10 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
       title: 'Job Updated Successfully',
       priority: 'high',
     })
-    queryClient.invalidateQueries({ queryKey: jobKeys.all })
-    queryClient.invalidateQueries({ queryKey: statsKeys.all })
   }
 
-  const deleteApplication = () => {
-    deleteJobMutation.mutate(id, {
+  const deleteApplication = async () => {
+    await deleteJobMutation.mutateAsync(id, {
       onSuccess: () => {
         toast.add({
           type: 'success',

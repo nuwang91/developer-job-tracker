@@ -9,9 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { JobForm } from '@/features/jobs/components/JobForm'
 import type { JobInput } from '@/features/jobs/types'
-import { createJob } from '@/features/jobs/api'
-import { useQueryClient, useMutation } from '@tanstack/react-query'
-import { jobKeys } from '../queryKeys'
+import { useCreateJob } from '../hooks/useCreateJob'
 
 type CreateJobDialogProps = {
   trigger: ReactElement
@@ -20,13 +18,9 @@ type CreateJobDialogProps = {
 
 export const CreateJobDialog = ({ trigger, onCreated }: CreateJobDialogProps) => {
   const [open, setOpen] = useState(false)
-  const queryClient = useQueryClient()
-  const createJobMutation = useMutation({
-    mutationFn: createJob,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
-  })
+  const { createJobMutation } = useCreateJob()
   const onSave = async (values: JobInput) => {
-    createJobMutation.mutate(values, {
+    await createJobMutation.mutateAsync(values, {
       onSuccess: () => {
         setOpen(false)
         onCreated()
