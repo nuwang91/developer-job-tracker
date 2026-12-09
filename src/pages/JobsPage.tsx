@@ -52,7 +52,7 @@ export function JobsPage() {
       return job.status === deferredStatus
     })
 
-  const onJobDelete = async (id: string) => {
+  const onJobDelete = (id: string) => {
     deleteJobMutation.mutate(id, {
       onSuccess: () => {
         toast.add({

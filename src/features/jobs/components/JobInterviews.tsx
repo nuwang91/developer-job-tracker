@@ -29,9 +29,9 @@ import { useOptimistic, useTransition } from 'react'
 type JobInterviewsProps = {
   id: string
   interviews: Interview[]
-  onChange: () => Promise<[void, void]>
-  onInterviewUpdated: (interview: Interview) => Promise<[void, void]>
-  onInterviewDelete: (interviewId: string) => Promise<[void, void]>
+  onChange: () => Promise<unknown>
+  onInterviewUpdated: (interview: Interview) => Promise<unknown>
+  onInterviewDelete: (interviewId: string) => Promise<unknown>
 }
 
 type OptimisticChange = { type: 'updated'; interview: Interview } | { type: 'deleted'; id: string }

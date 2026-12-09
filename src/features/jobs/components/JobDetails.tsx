@@ -47,7 +47,7 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
     })
   }
 
-  const deleteApplication = async () => {
+  const deleteApplication = () => {
     deleteJobMutation.mutate(id, {
       onSuccess: () => {
         toast.add({
