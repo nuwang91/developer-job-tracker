@@ -18,7 +18,7 @@ type CreateJobDialogProps = {
 
 export const CreateJobDialog = ({ trigger, onCreated }: CreateJobDialogProps) => {
   const [open, setOpen] = useState(false)
-  const { createJobMutation } = useCreateJob()
+  const createJobMutation = useCreateJob()
   const onSave = async (values: JobInput) => {
     await createJobMutation.mutateAsync(values, {
       onSuccess: () => {

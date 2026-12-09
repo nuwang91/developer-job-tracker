@@ -19,7 +19,7 @@ import { CreateJobDialog } from '@/features/jobs/components/CreateJobDialog'
 import { useSearchParams } from 'react-router'
 import { useDeferredValue, ViewTransition } from 'react'
 import { cn } from '@/lib/utils'
-import { useDeleteJob } from '../features/jobs/hooks/useDeleteJob'
+import { useDeleteJob } from '@/features/jobs/hooks/useDeleteJob'
 
 export function JobsPage() {
   const [searchParam, setSearchParam] = useSearchParams()
@@ -37,7 +37,7 @@ export function JobsPage() {
 
   const { data, isFetching, error, jobStatus, refetch } = useJobs()
 
-  const { deleteJobMutation } = useDeleteJob()
+  const deleteJobMutation = useDeleteJob()
   const jobs: JobApplication[] = data ?? []
   const visibleJobs: JobApplication[] = jobs
     .filter((job) => {

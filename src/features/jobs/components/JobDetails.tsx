@@ -15,8 +15,8 @@ import { JobInterviews } from './JobInterviews'
 import { SectionSwitcher } from '@/components/SectionSwitcher'
 import { Activity, useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
-import { useDeleteJob } from '../hooks/useDeleteJob'
-import { useInvalidateJobs } from '../hooks/useInvalidateJobs'
+import { useDeleteJob } from '@/features/jobs/hooks/useDeleteJob'
+import { useInvalidateJobs } from '@/features/jobs/hooks/useInvalidateJobs'
 
 export type JobDetailsProps = {
   id: string
@@ -32,12 +32,12 @@ type TabTypes = (typeof TAB_OPTIONS)[number]
 
 export const JobDetails = ({ id }: JobDetailsProps) => {
   const [activeTab, setActiveTab] = useState<TabTypes>(TAB_OPTIONS[0])
-  const { data, jobStatus, isFetching, error, refetch } = useJob(id)
+  const { data, jobStatus, error, refetch } = useJob(id)
   const navigate = useNavigate()
 
   const invalidateJobs = useInvalidateJobs()
 
-  const { deleteJobMutation } = useDeleteJob()
+  const deleteJobMutation = useDeleteJob()
 
   const isNotFound =
     error instanceof ApiError && error.info.type === 'http' && error.info.status === 404
@@ -103,7 +103,7 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
         ></ErrorState>
       )}
 
-      {(jobStatus === 'success' || isFetching) && data && (
+      {data && (
         <>
           <div className="mt-4 flex items-start justify-between gap-4">
             <div>

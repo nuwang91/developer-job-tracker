@@ -6,13 +6,11 @@ import type { JobInput } from '../types'
 
 export const useUpdateJob = () => {
   const queryClient = useQueryClient()
-  const updateJobMutation = useMutation({
+  return useMutation({
     mutationFn: ({ id, values }: { id: string; values: JobInput }) => updateJob(id, values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: jobKeys.all })
       queryClient.invalidateQueries({ queryKey: statsKeys.all })
     },
   })
-
-  return { updateJobMutation }
 }

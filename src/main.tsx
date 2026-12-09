@@ -4,8 +4,9 @@ import '@/index.css'
 import { router } from '@/app/router.tsx'
 import { RouterProvider } from 'react-router/dom'
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ApiError } from './lib/ApiError'
-import { toast } from './components/ui/toast'
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { ApiError } from '@/lib/ApiError'
+import { toast } from '@/components/ui/toast'
 
 // To make sure mock server is up before React renders the UI
 async function enableMocking() {
@@ -46,6 +47,7 @@ enableMocking().then(() => {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <ReactQueryDevtools />
       </QueryClientProvider>
     </StrictMode>,
   )

@@ -1,23 +1,22 @@
 import { getJob } from '@/features/jobs/api'
-import { jobKeys } from '../queryKeys'
+import { jobKeys } from '@/features/jobs/queryKeys'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import type { JobApplication } from '../types'
+import type { JobApplication } from '@/features/jobs/types'
 
 type JobResponse = {
   data: JobApplication | undefined
   jobStatus: 'success' | 'error' | 'pending'
-  isFetching: boolean
   error: Error | null
   refetch: () => void
 }
 
-export const useJob = (id: string): JobResponse => {
-  const jobQuery = () =>
-    queryOptions({
-      queryKey: jobKeys.detail(id),
-      queryFn: ({ signal }) => getJob(id, signal),
-    })
+const jobDetailQuery = (id: string) =>
+  queryOptions({
+    queryKey: jobKeys.detail(id),
+    queryFn: ({ signal }) => getJob(id, signal),
+  })
 
-  const { data, status, isFetching, error, refetch } = useQuery(jobQuery())
-  return { data, jobStatus: status, isFetching, error, refetch }
+export const useJob = (id: string): JobResponse => {
+  const { data, status, error, refetch } = useQuery(jobDetailQuery(id))
+  return { data, jobStatus: status, error, refetch }
 }

@@ -5,13 +5,11 @@ import { statsKeys } from '../../dashboard/queryKeys'
 
 export const useCreateJob = () => {
   const queryClient = useQueryClient()
-  const createJobMutation = useMutation({
+  return useMutation({
     mutationFn: createJob,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: jobKeys.all })
       queryClient.invalidateQueries({ queryKey: statsKeys.all })
     },
   })
-
-  return { createJobMutation }
 }

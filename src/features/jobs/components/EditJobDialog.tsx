@@ -19,7 +19,7 @@ type EditJobDialogProps = {
 
 export const EditJobDialog = ({ trigger, onUpdateJob, currentValues }: EditJobDialogProps) => {
   const [open, setOpen] = useState(false)
-  const { updateJobMutation } = useUpdateJob()
+  const updateJobMutation = useUpdateJob()
   const onSave = async (values: JobInput) => {
     await updateJobMutation.mutateAsync(
       { id: currentValues.id, values },

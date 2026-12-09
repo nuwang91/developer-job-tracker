@@ -5,7 +5,7 @@ import { statsKeys } from '../../dashboard/queryKeys'
 
 export const useDeleteJob = () => {
   const queryClient = useQueryClient()
-  const deleteJobMutation = useMutation({
+  return useMutation({
     mutationFn: deleteJob,
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: jobKeys.detail(id) })
@@ -13,5 +13,4 @@ export const useDeleteJob = () => {
       queryClient.invalidateQueries({ queryKey: statsKeys.all })
     },
   })
-  return { deleteJobMutation }
 }

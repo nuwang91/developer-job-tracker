@@ -1,7 +1,7 @@
 import type { JobApplication } from '@/features/jobs/types'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { getJobs } from '../api'
-import { jobKeys } from '../queryKeys'
+import { getJobs } from '@/features/jobs/api'
+import { jobKeys } from '@/features/jobs/queryKeys'
 
 type JobsResponse = {
   data: JobApplication[] | undefined
@@ -11,13 +11,13 @@ type JobsResponse = {
   refetch: () => void
 }
 
-export const useJobs = (): JobsResponse => {
-  const jobsQuery = () =>
-    queryOptions({
-      queryKey: jobKeys.all,
-      queryFn: ({ signal }) => getJobs(signal),
-    })
+const jobsListQuery = () =>
+  queryOptions({
+    queryKey: jobKeys.list(),
+    queryFn: ({ signal }) => getJobs(signal),
+  })
 
-  const { data, status, isFetching, error, refetch } = useQuery(jobsQuery())
+export const useJobs = (): JobsResponse => {
+  const { data, status, isFetching, error, refetch } = useQuery(jobsListQuery())
   return { data, jobStatus: status, isFetching, error, refetch }
 }
