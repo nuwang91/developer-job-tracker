@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import { resetStats } from '@/features/dashboard/stats'
 import { StatsCards } from '@/features/dashboard/components/StatsCards'
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ErrorState'
 import { StatsGrid } from '@/features/dashboard/components/StatsGrid'
+import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 
 const ErrorFallBack = ({ error, resetErrorBoundary }: FallbackProps) => (
   <ErrorState
@@ -15,10 +15,12 @@ const ErrorFallBack = ({ error, resetErrorBoundary }: FallbackProps) => (
 )
 
 export const HomePage = () => {
+  const { reset } = useQueryErrorResetBoundary()
+
   return (
     <>
       <h1 className="mb-6 text-xl font-semibold">Dashboard</h1>
-      <ErrorBoundary FallbackComponent={ErrorFallBack} onReset={resetStats}>
+      <ErrorBoundary FallbackComponent={ErrorFallBack} onReset={reset}>
         <Suspense
           fallback={
             <StatsGrid>
