@@ -7,7 +7,7 @@ import {
   isValidStatus,
 } from '@/features/jobs/types'
 import { Spinner } from '@/components/ui/spinner'
-import { deleteJob } from '@/features/jobs/api'
+import { deleteJob, getJobs } from '@/features/jobs/api'
 import { ApiError } from '@/lib/ApiError'
 import { toast } from '@/components/ui/toast'
 import { useJobs } from '@/features/jobs/hooks/useJobs'
@@ -20,6 +20,8 @@ import { CreateJobDialog } from '@/features/jobs/components/CreateJobDialog'
 import { useSearchParams } from 'react-router'
 import { useDeferredValue, ViewTransition } from 'react'
 import { cn } from '@/lib/utils'
+import { useQueryClient, useMutation } from '@tanstack/react-query'
+import { jobKeys } from '../features/jobs/queryKeys'
 
 export function JobsPage() {
   const [searchParam, setSearchParam] = useSearchParams()
@@ -35,18 +37,15 @@ export function JobsPage() {
 
   const isStale = search !== deferredSearchText || status !== deferredStatus
 
-  const { state, reload } = useJobs({
-    onRefreshError: (message) =>
-      toast.add({
-        type: 'error',
-        title: "Couldn't refresh",
-        description: message,
-        priority: 'high',
-      }),
+  const { data, isFetching, error, jobStatus } = useJobs()
+
+  const queryClient = useQueryClient()
+  const reload = useMutation({
+    mutationFn: getJobs,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
   })
 
-  const jobs: JobApplication[] =
-    state.name === 'success' || state.name === 'refreshing' ? state.data : []
+  const jobs: JobApplication[] = jobStatus === 'success' || isFetching ? (data ?? []) : []
   const visibleJobs: JobApplication[] = jobs
     .filter((job) => {
       if (deferredSearchText === '') return true
@@ -62,7 +61,7 @@ export function JobsPage() {
 
   const onJobDelete = (id: string) => {
     deleteJob(id)
-      .then(() => reload())
+      .then(() => reload.mutate())
       .catch((e) => {
         if (e instanceof ApiError) {
           toast.add({
@@ -75,7 +74,7 @@ export function JobsPage() {
   }
 
   const onRetry = () => {
-    reload()
+    reload.mutate()
   }
 
   const onClear = () => {
@@ -88,7 +87,7 @@ export function JobsPage() {
       title: 'Job Created Successfully',
       priority: 'high',
     })
-    reload()
+    reload.mutate()
   }
 
   return (
@@ -138,7 +137,7 @@ export function JobsPage() {
           )
         }
       ></JobFilters>
-      {state.name === 'refreshing' && (
+      {isFetching && (
         <div className="grid place-items-center">
           <Spinner className="size-4 text-muted-foreground" />
         </div>
@@ -151,20 +150,20 @@ export function JobsPage() {
           action={<Button onClick={onClear}>Clear filters</Button>}
         ></EmptyState>
       )}
-      {state.name === 'success' && jobs.length === 0 && (
+      {jobStatus === 'success' && jobs.length === 0 && (
         <EmptyState title="No applications yet" icon={<Briefcase />}></EmptyState>
       )}
-      {state.name === 'error' && (
+      {jobStatus === 'error' && (
         <ErrorState
           title="Couldn’t load applications"
           icon={<AlertCircle />}
-          description={state.message}
+          description={error?.message}
           onRetry={onRetry}
         ></ErrorState>
       )}
 
       <ul className={cn('grid gap-3 transition-opacity', isStale && 'opacity-60')}>
-        {state.name === 'loading' && (
+        {jobStatus === 'pending' && (
           <>
             {[1, 2, 3].map((value) => (
               <li key={value}>

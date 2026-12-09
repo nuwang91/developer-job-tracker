@@ -6,7 +6,7 @@ import { AlertCircle, Pencil, Trash } from 'lucide-react'
 import { EditJobDialog } from './EditJobDialog'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
-import { deleteJob } from '@/features/jobs/api'
+import { deleteJob, getJobs } from '@/features/jobs/api'
 import { ApiError } from '@/lib/ApiError'
 import { useJob } from '@/features/jobs/hooks/useJob'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,6 +16,8 @@ import { JobInterviews } from './JobInterviews'
 import { SectionSwitcher } from '@/components/SectionSwitcher'
 import { Activity, useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { jobKeys } from '../queryKeys'
 
 export type JobDetailsProps = {
   id: string
@@ -31,24 +33,22 @@ type TabTypes = (typeof TAB_OPTIONS)[number]
 
 export const JobDetails = ({ id }: JobDetailsProps) => {
   const [activeTab, setActiveTab] = useState<TabTypes>(TAB_OPTIONS[0])
-  const { state, reload, updateData } = useJob({
-    id,
-    onRefreshError: (message) =>
-      toast.add({
-        type: 'error',
-        title: "Couldn't refresh",
-        description: message,
-        priority: 'high',
-      }),
-  })
+  const { data, jobStatus, isFetching, error } = useJob(id)
   const navigate = useNavigate()
+
+  const queryClient = useQueryClient()
+  const reload = useMutation({
+    mutationFn: getJobs,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
+  })
+
   const onEditSuccess = () => {
     toast.add({
       type: 'success',
       title: 'Job Updated Successfully',
       priority: 'high',
     })
-    reload()
+    reload.mutate()
   }
 
   const deleteApplication = () => {
@@ -78,40 +78,46 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
         ← All applications
       </Link>
 
-      {state.name === 'loading' && (
+      {jobStatus === 'pending' && (
         <>
           <Skeleton className="mt-4 h-8 w-1/2" />
           <Skeleton className="mt-6 h-40 w-full rounded-xl" />
         </>
       )}
 
-      {state.name === 'error' && state.status === 404 && (
-        <EmptyState
-          title="Application not found"
-          icon={<AlertCircle />}
-          description={state.message}
-          action={<Link to="/jobs">← All applications</Link>}
-        ></EmptyState>
-      )}
+      {jobStatus === 'error' &&
+        error instanceof ApiError &&
+        error.info.type === 'http' &&
+        error.info.status === 404 && (
+          <EmptyState
+            title="Application not found"
+            icon={<AlertCircle />}
+            description={error.message}
+            action={<Link to="/jobs">← All applications</Link>}
+          ></EmptyState>
+        )}
 
-      {state.name === 'error' && state.status !== 404 && (
-        <ErrorState
-          title="Couldn't load application"
-          icon={<AlertCircle />}
-          description={state.message}
-          onRetry={reload}
-        ></ErrorState>
-      )}
+      {jobStatus === 'error' &&
+        error instanceof ApiError &&
+        error.info.type === 'http' &&
+        error.info.status !== 404 && (
+          <ErrorState
+            title="Couldn't load application"
+            icon={<AlertCircle />}
+            description={error.message}
+            onRetry={reload.mutate}
+          ></ErrorState>
+        )}
 
-      {(state.name === 'success' || state.name === 'refreshing') && (
+      {(jobStatus === 'success' || isFetching) && data && (
         <>
           <div className="mt-4 flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-xl font-semibold">{state.data.role}</h1>
-              <p className="text-muted-foreground">{state.data.company}</p>
+              <h1 className="text-xl font-semibold">{data.role}</h1>
+              <p className="text-muted-foreground">{data.company}</p>
             </div>
             <div className="flex items-center gap-2">
-              <StatusBadge status={state.data.status} />
+              <StatusBadge status={data?.status} />
               <EditJobDialog
                 trigger={
                   <Button variant="outline">
@@ -119,11 +125,11 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
                   </Button>
                 }
                 currentValues={{
-                  id: state.data.id,
-                  company: state.data.company,
-                  status: state.data.status,
-                  role: state.data.role,
-                  notes: state.data.notes ?? '',
+                  id: data.id,
+                  company: data.company,
+                  status: data.status,
+                  role: data.role,
+                  notes: data.notes ?? '',
                 }}
                 onUpdateJob={onEditSuccess}
               ></EditJobDialog>
@@ -148,11 +154,11 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
               <CardContent>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                   <dt className="text-muted-foreground">Applied</dt>
-                  <dd>{formatDate(state.data.createdAt, 'short')}</dd>
+                  <dd>{formatDate(data.createdAt, 'short')}</dd>
                   <dt className="text-muted-foreground">Interviews</dt>
-                  <dd>{state.data.interviews.length}</dd>
+                  <dd>{data.interviews.length}</dd>
                   <dt className="text-muted-foreground">Notes</dt>
-                  <dd className="whitespace-pre-wrap">{state.data.notes || '—'}</dd>
+                  <dd className="whitespace-pre-wrap">{data.notes || '—'}</dd>
                 </dl>
               </CardContent>
             </Card>
@@ -160,23 +166,11 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
 
           <Activity mode={activeTab === 'interviews' ? 'visible' : 'hidden'}>
             <JobInterviews
-              id={state.data.id}
-              interviews={state.data.interviews}
-              onChange={() => reload()}
-              onInterviewUpdated={(updatedInterview) =>
-                updateData((job) => ({
-                  ...job,
-                  interviews: job.interviews.map((i) =>
-                    i.id === updatedInterview.id ? updatedInterview : i,
-                  ),
-                }))
-              }
-              onInterviewDelete={(deletedInterviewId) =>
-                updateData((job) => ({
-                  ...job,
-                  interviews: job.interviews.filter((i) => i.id !== deletedInterviewId),
-                }))
-              }
+              id={data.id}
+              interviews={data.interviews}
+              onChange={() => reload.mutate()}
+              onInterviewUpdated={() => reload.mutate()}
+              onInterviewDelete={() => reload.mutate()}
             ></JobInterviews>
           </Activity>
 
