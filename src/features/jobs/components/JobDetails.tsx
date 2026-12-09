@@ -6,7 +6,7 @@ import { AlertCircle, Pencil, Trash } from 'lucide-react'
 import { EditJobDialog } from './EditJobDialog'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
-import { deleteJob, getJobs } from '@/features/jobs/api'
+import { deleteJob } from '@/features/jobs/api'
 import { ApiError } from '@/lib/ApiError'
 import { useJob } from '@/features/jobs/hooks/useJob'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,6 +18,7 @@ import { Activity, useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { jobKeys } from '../queryKeys'
+import { statsKeys } from '../../dashboard/queryKeys'
 
 export type JobDetailsProps = {
   id: string
@@ -33,12 +34,13 @@ type TabTypes = (typeof TAB_OPTIONS)[number]
 
 export const JobDetails = ({ id }: JobDetailsProps) => {
   const [activeTab, setActiveTab] = useState<TabTypes>(TAB_OPTIONS[0])
-  const { data, jobStatus, isFetching, error } = useJob(id)
+  const { data, jobStatus, isFetching, error, refetch } = useJob(id)
   const navigate = useNavigate()
 
   const queryClient = useQueryClient()
-  const reload = useMutation({
-    mutationFn: getJobs,
+
+  const deleteJobMutation = useMutation({
+    mutationFn: deleteJob,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
   })
 
@@ -48,20 +50,21 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
       title: 'Job Updated Successfully',
       priority: 'high',
     })
-    reload.mutate()
+    queryClient.invalidateQueries({ queryKey: jobKeys.all })
+    queryClient.invalidateQueries({ queryKey: statsKeys.all })
   }
 
   const deleteApplication = () => {
-    deleteJob(id)
-      .then(() => {
+    deleteJobMutation.mutate(id, {
+      onSuccess: () => {
         toast.add({
           type: 'success',
           title: 'Job deleted Successfully',
           priority: 'high',
         })
         navigate('/jobs', { replace: true })
-      })
-      .catch((e) => {
+      },
+      onError: (e) => {
         const message = e instanceof ApiError ? e.message : 'Something went wrong!'
         toast.add({
           type: 'error',
@@ -69,7 +72,8 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
           description: message,
           priority: 'high',
         })
-      })
+      },
+    })
   }
 
   return (
@@ -105,7 +109,7 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
             title="Couldn't load application"
             icon={<AlertCircle />}
             description={error.message}
-            onRetry={reload.mutate}
+            onRetry={refetch}
           ></ErrorState>
         )}
 
@@ -168,9 +172,18 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
             <JobInterviews
               id={data.id}
               interviews={data.interviews}
-              onChange={() => reload.mutate()}
-              onInterviewUpdated={() => reload.mutate()}
-              onInterviewDelete={() => reload.mutate()}
+              onChange={() => {
+                queryClient.invalidateQueries({ queryKey: jobKeys.all })
+                queryClient.invalidateQueries({ queryKey: statsKeys.all })
+              }}
+              onInterviewUpdated={() => {
+                queryClient.invalidateQueries({ queryKey: jobKeys.all })
+                queryClient.invalidateQueries({ queryKey: statsKeys.all })
+              }}
+              onInterviewDelete={() => {
+                queryClient.invalidateQueries({ queryKey: jobKeys.all })
+                queryClient.invalidateQueries({ queryKey: statsKeys.all })
+              }}
             ></JobInterviews>
           </Activity>
 

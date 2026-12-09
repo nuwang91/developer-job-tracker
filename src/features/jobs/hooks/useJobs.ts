@@ -8,6 +8,7 @@ type JobsResponse = {
   jobStatus: 'success' | 'error' | 'pending'
   isFetching: boolean
   error: Error | null
+  refetch: () => void
 }
 
 export const useJobs = (): JobsResponse => {
@@ -17,6 +18,6 @@ export const useJobs = (): JobsResponse => {
       queryFn: ({ signal }) => getJobs(signal),
     })
 
-  const { data, status, isFetching, error } = useQuery(jobsQuery())
-  return { data, jobStatus: status, isFetching, error }
+  const { data, status, isFetching, error, refetch } = useQuery(jobsQuery())
+  return { data, jobStatus: status, isFetching, error, refetch }
 }

@@ -10,6 +10,8 @@ import {
 import { JobForm } from '@/features/jobs/components/JobForm'
 import type { JobApplication, JobInput } from '@/features/jobs/types'
 import { updateJob } from '@/features/jobs/api'
+import { useQueryClient, useMutation } from '@tanstack/react-query'
+import { jobKeys } from '../queryKeys'
 
 type EditJobDialogProps = {
   trigger: ReactElement
@@ -19,10 +21,21 @@ type EditJobDialogProps = {
 
 export const EditJobDialog = ({ trigger, onUpdateJob, currentValues }: EditJobDialogProps) => {
   const [open, setOpen] = useState(false)
+  const queryClient = useQueryClient()
+  const updateJobMutation = useMutation({
+    mutationFn: ({ id, values }: { id: string; values: JobInput }) => updateJob(id, values),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
+  })
   const onSave = async (values: JobInput) => {
-    await updateJob(currentValues.id, { ...values })
-    setOpen(false)
-    onUpdateJob()
+    updateJobMutation.mutate(
+      { id: currentValues.id, values },
+      {
+        onSuccess: () => {
+          setOpen(false)
+          onUpdateJob()
+        },
+      },
+    )
   }
   const { company, role, status, notes } = currentValues
   return (

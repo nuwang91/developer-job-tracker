@@ -7,7 +7,7 @@ import {
   isValidStatus,
 } from '@/features/jobs/types'
 import { Spinner } from '@/components/ui/spinner'
-import { deleteJob, getJobs } from '@/features/jobs/api'
+import { deleteJob } from '@/features/jobs/api'
 import { ApiError } from '@/lib/ApiError'
 import { toast } from '@/components/ui/toast'
 import { useJobs } from '@/features/jobs/hooks/useJobs'
@@ -20,8 +20,9 @@ import { CreateJobDialog } from '@/features/jobs/components/CreateJobDialog'
 import { useSearchParams } from 'react-router'
 import { useDeferredValue, ViewTransition } from 'react'
 import { cn } from '@/lib/utils'
-import { useQueryClient, useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { jobKeys } from '../features/jobs/queryKeys'
+import { statsKeys } from '../features/dashboard/queryKeys'
 
 export function JobsPage() {
   const [searchParam, setSearchParam] = useSearchParams()
@@ -37,14 +38,13 @@ export function JobsPage() {
 
   const isStale = search !== deferredSearchText || status !== deferredStatus
 
-  const { data, isFetching, error, jobStatus } = useJobs()
+  const { data, isFetching, error, jobStatus, refetch } = useJobs()
 
   const queryClient = useQueryClient()
-  const reload = useMutation({
-    mutationFn: getJobs,
+  const deleteJobMutation = useMutation({
+    mutationFn: deleteJob,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
   })
-
   const jobs: JobApplication[] = jobStatus === 'success' || isFetching ? (data ?? []) : []
   const visibleJobs: JobApplication[] = jobs
     .filter((job) => {
@@ -60,9 +60,17 @@ export function JobsPage() {
     })
 
   const onJobDelete = (id: string) => {
-    deleteJob(id)
-      .then(() => reload.mutate())
-      .catch((e) => {
+    deleteJobMutation.mutate(id, {
+      onSuccess: () => {
+        toast.add({
+          type: 'success',
+          title: 'Job deleted Successfully',
+          priority: 'high',
+        })
+        queryClient.invalidateQueries({ queryKey: jobKeys.all })
+        queryClient.invalidateQueries({ queryKey: statsKeys.all })
+      },
+      onError: (e) => {
         if (e instanceof ApiError) {
           toast.add({
             type: 'error',
@@ -70,11 +78,12 @@ export function JobsPage() {
             priority: 'high',
           })
         }
-      })
+      },
+    })
   }
 
   const onRetry = () => {
-    reload.mutate()
+    refetch()
   }
 
   const onClear = () => {
@@ -87,7 +96,8 @@ export function JobsPage() {
       title: 'Job Created Successfully',
       priority: 'high',
     })
-    reload.mutate()
+    queryClient.invalidateQueries({ queryKey: jobKeys.all })
+    queryClient.invalidateQueries({ queryKey: statsKeys.all })
   }
 
   return (
