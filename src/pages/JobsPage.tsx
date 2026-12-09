@@ -53,7 +53,7 @@ export function JobsPage() {
     })
 
   const onJobDelete = async (id: string) => {
-    await deleteJobMutation.mutateAsync(id, {
+    deleteJobMutation.mutate(id, {
       onSuccess: () => {
         toast.add({
           type: 'success',

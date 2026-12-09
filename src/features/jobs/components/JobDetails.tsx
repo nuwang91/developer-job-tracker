@@ -15,10 +15,8 @@ import { JobInterviews } from './JobInterviews'
 import { SectionSwitcher } from '@/components/SectionSwitcher'
 import { Activity, useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
-import { useQueryClient } from '@tanstack/react-query'
-import { jobKeys } from '../queryKeys'
-import { statsKeys } from '../../dashboard/queryKeys'
 import { useDeleteJob } from '../hooks/useDeleteJob'
+import { useInvalidateJobs } from '../hooks/useInvalidateJobs'
 
 export type JobDetailsProps = {
   id: string
@@ -37,7 +35,7 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
   const { data, jobStatus, isFetching, error, refetch } = useJob(id)
   const navigate = useNavigate()
 
-  const queryClient = useQueryClient()
+  const invalidateJobs = useInvalidateJobs()
 
   const { deleteJobMutation } = useDeleteJob()
 
@@ -50,7 +48,7 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
   }
 
   const deleteApplication = async () => {
-    await deleteJobMutation.mutateAsync(id, {
+    deleteJobMutation.mutate(id, {
       onSuccess: () => {
         toast.add({
           type: 'success',
@@ -167,18 +165,9 @@ export const JobDetails = ({ id }: JobDetailsProps) => {
             <JobInterviews
               id={data.id}
               interviews={data.interviews}
-              onChange={() => {
-                queryClient.invalidateQueries({ queryKey: jobKeys.all })
-                queryClient.invalidateQueries({ queryKey: statsKeys.all })
-              }}
-              onInterviewUpdated={() => {
-                queryClient.invalidateQueries({ queryKey: jobKeys.all })
-                queryClient.invalidateQueries({ queryKey: statsKeys.all })
-              }}
-              onInterviewDelete={() => {
-                queryClient.invalidateQueries({ queryKey: jobKeys.all })
-                queryClient.invalidateQueries({ queryKey: statsKeys.all })
-              }}
+              onChange={invalidateJobs}
+              onInterviewUpdated={invalidateJobs}
+              onInterviewDelete={invalidateJobs}
             ></JobInterviews>
           </Activity>
 

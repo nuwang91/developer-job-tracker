@@ -29,9 +29,9 @@ import { useOptimistic, useTransition } from 'react'
 type JobInterviewsProps = {
   id: string
   interviews: Interview[]
-  onChange: () => void
-  onInterviewUpdated: (interview: Interview) => void
-  onInterviewDelete: (interviewId: string) => void
+  onChange: () => Promise<[void, void]>
+  onInterviewUpdated: (interview: Interview) => Promise<[void, void]>
+  onInterviewDelete: (interviewId: string) => Promise<[void, void]>
 }
 
 type OptimisticChange = { type: 'updated'; interview: Interview } | { type: 'deleted'; id: string }
@@ -66,7 +66,7 @@ export const JobInterviews = ({
       applyOptimisticInterviews({ type: 'updated', interview: { ...interview, done: checked } })
       try {
         const updated = await updateInterview(id, interview.id, { done: checked })
-        startTransition(() => onInterviewUpdated(updated))
+        await onInterviewUpdated(updated)
       } catch (e) {
         // no rollback needed: the optimistic value is dropped when the transition ends
         toast.add({
@@ -89,7 +89,7 @@ export const JobInterviews = ({
           title: `Interview deleted successfully`,
           priority: 'high',
         })
-        startTransition(() => onInterviewDelete(interviewId))
+        await onInterviewDelete(interviewId)
       } catch (e) {
         toast.add({
           type: 'error',
@@ -101,13 +101,13 @@ export const JobInterviews = ({
     })
   }
 
-  const onInterviewCreated = () => {
+  const onInterviewCreated = async () => {
     toast.add({
       type: 'success',
       title: 'Interview Created Successfully',
       priority: 'high',
     })
-    onChange()
+    await onChange()
   }
 
   const addInterview = () => {
