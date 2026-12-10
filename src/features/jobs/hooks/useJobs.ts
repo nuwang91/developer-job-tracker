@@ -9,6 +9,7 @@ type JobsResponse = {
   isFetching: boolean
   error: Error | null
   refetch: () => void
+  isPending: boolean
 }
 
 const jobsListQuery = () =>
@@ -18,6 +19,6 @@ const jobsListQuery = () =>
   })
 
 export const useJobs = (): JobsResponse => {
-  const { data, status, isFetching, error, refetch } = useQuery(jobsListQuery())
-  return { data, jobStatus: status, isFetching, error, refetch }
+  const { data, status, isFetching, error, refetch, isPending } = useQuery(jobsListQuery())
+  return { data, jobStatus: status, isFetching, error, refetch, isPending }
 }
