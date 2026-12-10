@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { updateJob } from '../api'
-import { jobKeys } from '../queryKeys'
-import { statsKeys } from '../../dashboard/queryKeys'
-import type { JobInput } from '../types'
+import { updateJob } from '@/features/jobs/api'
+import { jobKeys } from '@/features/jobs/queryKeys'
+import { statsKeys } from '@/features/dashboard/queryKeys'
+import type { JobInput } from '@/features/jobs/types'
 
 export const useUpdateJob = () => {
   const queryClient = useQueryClient()

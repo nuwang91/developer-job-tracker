@@ -35,7 +35,7 @@ export function JobsPage() {
 
   const isStale = search !== deferredSearchText || status !== deferredStatus
 
-  const { data, isFetching, error, jobStatus, refetch } = useJobs()
+  const { data, isFetching, isPending, error, jobStatus, refetch } = useJobs()
 
   const deleteJobMutation = useDeleteJob()
   const jobs: JobApplication[] = data ?? []
@@ -136,7 +136,7 @@ export function JobsPage() {
           )
         }
       ></JobFilters>
-      {isFetching && (
+      {isFetching && !isPending && (
         <div className="grid place-items-center">
           <Spinner className="size-4 text-muted-foreground" />
         </div>

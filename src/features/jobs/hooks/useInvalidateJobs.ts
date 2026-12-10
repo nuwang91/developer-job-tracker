@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { statsKeys } from '../../dashboard/queryKeys'
-import { jobKeys } from '../queryKeys'
+import { statsKeys } from '@/features/dashboard/queryKeys'
+import { jobKeys } from '@/features/jobs/queryKeys'
 
 export const useInvalidateJobs = () => {
   const queryClient = useQueryClient()
