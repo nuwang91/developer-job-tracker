@@ -66,7 +66,7 @@ export const request = async <S extends z.ZodType>(options: Options<S>): Promise
 
   const result = options.schema.safeParse(data)
   if (!result.success) {
-    z.prettifyError(result.error)
+    console.error(z.prettifyError(result.error))
     throw new ApiError({ type: 'parse', message: 'Unexpected response from the server' })
   }
   return result.data
