@@ -1,11 +1,6 @@
 import { JobCard } from '@/features/jobs/components/JobCard'
 import { JobFilters } from '@/features/jobs/components/JobFilters'
-import {
-  ALL,
-  type JobApplication,
-  STATUS_FILTER_OPTIONS,
-  isValidStatus,
-} from '@/features/jobs/types'
+import { ALL, type JobApplication, STATUS_FILTER_OPTIONS } from '@/features/jobs/types'
 import { Spinner } from '@/components/ui/spinner'
 import { ApiError } from '@/lib/ApiError'
 import { toast } from '@/components/ui/toast'
@@ -20,12 +15,15 @@ import { useSearchParams } from 'react-router'
 import { useDeferredValue, ViewTransition } from 'react'
 import { cn } from '@/lib/utils'
 import { useDeleteJob } from '@/features/jobs/hooks/useDeleteJob'
+import { z } from 'zod'
+
+const StatusParamSchema = z.enum(STATUS_FILTER_OPTIONS).catch(ALL)
 
 export function JobsPage() {
   const [searchParam, setSearchParam] = useSearchParams()
 
   const statusParam = searchParam.get('status')
-  const status = isValidStatus(statusParam) ? statusParam : ALL
+  const status = StatusParamSchema.parse(statusParam)
   const searchText = searchParam.get('q') ?? ''
   const search = searchText.trim().toLowerCase()
 

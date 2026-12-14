@@ -2,11 +2,12 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { APPLICATION_STATUSES, type JobInput } from '../types'
 import { useState } from 'react'
-import { validateJob } from '@/features/jobs/validateJob'
 import { ChipGroup } from '@/components/ChipGroup'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@/lib/ApiError'
+import { JobInputSchema } from '../schemas'
+import { z } from 'zod'
 
 type JobFormProps = {
   initialValues: JobInput
@@ -28,20 +29,19 @@ export const JobForm = ({
   const [pending, setPending] = useState(false)
   const [serverError, setServerError] = useState('')
 
-  const errors = validateJob(formValues)
+  const result = JobInputSchema.safeParse(formValues)
+  const fieldErrors = result.success ? {} : z.flattenError(result.error).fieldErrors
 
   const onSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     setSubmitted(true)
     setServerError('')
-    if (Object.keys(errors).length !== 0) return
+    if (!result.success) {
+      return
+    }
     setPending(true)
     try {
-      await onSubmit({
-        ...formValues,
-        company: formValues.company.trim(),
-        role: formValues.role.trim(),
-      })
+      await onSubmit(result.data)
     } catch (e) {
       setServerError(e instanceof ApiError ? e.message : 'Something went wrong!')
     } finally {
@@ -55,31 +55,33 @@ export const JobForm = ({
 
   return (
     <form className="grid gap-4" noValidate onSubmit={onSave}>
-      <Field data-invalid={submitted && !!errors.company}>
+      <Field data-invalid={submitted && !!fieldErrors.company}>
         <FieldLabel htmlFor="company">Company</FieldLabel>
         <Input
           id="company"
           type="text"
           placeholder="Company"
-          aria-invalid={submitted && !!errors.company}
+          aria-invalid={submitted && !!fieldErrors.company}
           value={formValues.company}
           onChange={(e) => onFieldChange('company', e.target.value)}
         />
-        {submitted && errors.company != null && (
-          <FieldError errors={[{ message: errors.company }]} />
+        {submitted && !!fieldErrors.company && (
+          <FieldError errors={[{ message: fieldErrors.company?.[0] }]} />
         )}
       </Field>
-      <Field data-invalid={submitted && !!errors.role}>
+      <Field data-invalid={submitted && !!fieldErrors.role}>
         <FieldLabel htmlFor="role">Role</FieldLabel>
         <Input
           id="role"
           type="text"
           placeholder="Role"
-          aria-invalid={submitted && !!errors.role}
+          aria-invalid={submitted && !!fieldErrors.role}
           value={formValues.role}
           onChange={(e) => onFieldChange('role', e.target.value)}
         />
-        {submitted && errors.role != null && <FieldError errors={[{ message: errors.role }]} />}
+        {submitted && !!fieldErrors.role && (
+          <FieldError errors={[{ message: fieldErrors.role?.[0] }]} />
+        )}
       </Field>
 
       <Field>
@@ -92,16 +94,18 @@ export const JobForm = ({
         ></ChipGroup>
       </Field>
 
-      <Field data-invalid={submitted && !!errors.notes}>
+      <Field data-invalid={submitted && !!fieldErrors.notes}>
         <FieldLabel htmlFor="notes">Notes</FieldLabel>
         <Textarea
           id="notes"
           placeholder="Notes"
-          aria-invalid={submitted && !!errors.notes}
+          aria-invalid={submitted && !!fieldErrors.notes}
           value={formValues.notes}
           onChange={(e) => onFieldChange('notes', e.target.value)}
         ></Textarea>
-        {submitted && errors.notes != null && <FieldError errors={[{ message: errors.notes }]} />}
+        {submitted && !!fieldErrors.notes && (
+          <FieldError errors={[{ message: fieldErrors.notes?.[0] }]} />
+        )}
       </Field>
 
       <p role="alert" className="text-sm text-destructive">

@@ -1,8 +1,11 @@
 import { ApiError } from '@/lib/ApiError'
+import { z } from 'zod'
 
 type HttpMethod = 'POST' | 'GET' | 'PATCH' | 'DELETE'
-type Options = {
+
+type Options<S extends z.ZodType> = {
   path: string
+  schema: S
   method?: HttpMethod
   payload?: unknown
   signal?: AbortSignal
@@ -10,7 +13,7 @@ type Options = {
 
 const BASE_URL = import.meta.env.VITE_BASE_API_URL ?? '/api'
 
-export const request = async <T>(options: Options): Promise<T> => {
+export const request = async <S extends z.ZodType>(options: Options<S>): Promise<z.infer<S>> => {
   const { path, method = 'GET', payload, signal } = options
   let response: Response
 
@@ -48,13 +51,23 @@ export const request = async <T>(options: Options): Promise<T> => {
     throw new ApiError({ message, status: response.status, type: 'http' })
   }
 
+  // 204 No Content: the request succeeded but the body is empty (e.g. DELETE),
+  // so skip response.json(), which would throw on an empty body.
   if (response.status === 204) {
-    return undefined as T
+    return undefined as z.infer<S>
   }
 
+  let data: unknown
   try {
-    return await response.json()
+    data = await response.json()
   } catch {
     throw new ApiError({ message: 'Invalid JSON', type: 'parse' })
   }
+
+  const result = options.schema.safeParse(data)
+  if (!result.success) {
+    console.error(z.prettifyError(result.error))
+    throw new ApiError({ type: 'parse', message: 'Unexpected response from the server' })
+  }
+  return result.data
 }

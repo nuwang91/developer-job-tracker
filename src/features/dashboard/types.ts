@@ -1,3 +1,5 @@
+// The stats are calculated in the browser from jobs that have already been checked,
+// so no outside data enters there. Validation belongs only where outside data arrives
 export interface DashboardStats {
   totalApplications: number
   pendingInterviews: number
