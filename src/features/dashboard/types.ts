@@ -1,8 +1,13 @@
-import z from 'zod'
-
-import type { DashboardStatsSchema } from './schemas'
-
-export type DashboardStats = z.infer<typeof DashboardStatsSchema>
+// The stats are calculated in the browser from jobs that have already been checked,
+// so no outside data enters there. Validation belongs only where outside data arrives
+export interface DashboardStats {
+  totalApplications: number
+  pendingInterviews: number
+  appliedCount: number
+  interviewCount: number
+  offerCount: number
+  rejectedCount: number
+}
 
 type StatType = keyof DashboardStats
 
