@@ -17,10 +17,11 @@ async function enableMocking() {
 
 // We want to retry queries on network errors and server errors (5xx), but not on client errors (4xx)
 const isClientError = (error: unknown) =>
-  error instanceof ApiError &&
-  error.info.type === 'http' &&
-  error.info.status >= 400 &&
-  error.info.status < 500
+  (error instanceof ApiError &&
+    error.info.type === 'http' &&
+    error.info.status >= 400 &&
+    error.info.status < 500) ||
+  (error instanceof ApiError && error.info.type === 'parse')
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({

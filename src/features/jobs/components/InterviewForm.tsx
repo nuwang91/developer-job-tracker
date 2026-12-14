@@ -8,6 +8,7 @@ import { createInterview } from '@/features/jobs/api'
 import { Calendar } from '@/components/ui/calendar'
 import { formatDate } from '@/lib/formatDate'
 import { FormFooter } from '@/features/jobs/components/FormFooter'
+import z from 'zod'
 
 type InterviewFormProps = { id: string; onCreated: () => void; onCancel: () => void }
 
@@ -35,7 +36,10 @@ export const InterviewForm = ({ id, onCreated, onCancel }: InterviewFormProps) =
         }
       try {
         const date = new Date(dateString.toString())
-        if (typeof dateString === 'string' && Number.isNaN(date.getTime())) {
+        if (
+          typeof dateString === 'string' &&
+          z.object({ date: z.iso.datetime() }).safeParse({ date: dateString }).success === false
+        ) {
           return {
             error: {
               type: 'validation',

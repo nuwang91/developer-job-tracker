@@ -1,11 +1,8 @@
-export interface DashboardStats {
-  totalApplications: number
-  pendingInterviews: number
-  appliedCount: number
-  interviewCount: number
-  offerCount: number
-  rejectedCount: number
-}
+import z from 'zod'
+
+import type { DashboardStatsSchema } from './schemas'
+
+export type DashboardStats = z.infer<typeof DashboardStatsSchema>
 
 type StatType = keyof DashboardStats
 
