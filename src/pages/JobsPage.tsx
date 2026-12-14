@@ -17,11 +17,13 @@ import { cn } from '@/lib/utils'
 import { useDeleteJob } from '@/features/jobs/hooks/useDeleteJob'
 import { z } from 'zod'
 
+const StatusParamSchema = z.enum(STATUS_FILTER_OPTIONS).catch(ALL)
+
 export function JobsPage() {
   const [searchParam, setSearchParam] = useSearchParams()
 
   const statusParam = searchParam.get('status')
-  const status = z.enum(STATUS_FILTER_OPTIONS).catch(ALL).parse(statusParam)
+  const status = StatusParamSchema.parse(statusParam)
   const searchText = searchParam.get('q') ?? ''
   const search = searchText.trim().toLowerCase()
 

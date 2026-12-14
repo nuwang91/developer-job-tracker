@@ -26,28 +26,19 @@ export const InterviewForm = ({ id, onCreated, onCancel }: InterviewFormProps) =
   // There is also isPending coming from useActionState, but we dont need in this situation -> const [state, formAction, isPending] = useActionState
   const [state, formAction] = useActionState(
     async (_prevState: InterviewFormState, formData: FormData): Promise<InterviewFormState> => {
-      const dateString = formData.get('date')
-      if (!dateString)
+      const parsed = z
+        .object({ date: z.iso.datetime('Invalid date') })
+        .safeParse(Object.fromEntries(formData))
+      if (!parsed.success) {
         return {
           error: {
-            message: 'Date is required',
             type: 'validation',
+            message: parsed.error.issues[0]?.message ?? 'Invalid date',
           },
         }
+      }
       try {
-        const date = new Date(dateString.toString())
-        if (
-          typeof dateString === 'string' &&
-          z.object({ date: z.iso.datetime() }).safeParse({ date: dateString }).success === false
-        ) {
-          return {
-            error: {
-              type: 'validation',
-              message: 'Invalid date',
-            },
-          }
-        }
-        await createInterview(id, { date: date.toISOString() })
+        await createInterview(id, { date: parsed.data.date })
         onCreated()
         return { error: null }
       } catch (e) {

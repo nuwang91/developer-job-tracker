@@ -26,4 +26,3 @@ export const JobInputSchema = JobSchema.pick({
   role: z.string().trim().min(1, 'Role is required').max(150, 'Max 150 characters'),
   notes: z.string().trim().max(2000, 'Max 2000 characters').optional(),
 })
-export type JobInput = z.infer<typeof JobInputSchema>

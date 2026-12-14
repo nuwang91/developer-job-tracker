@@ -30,6 +30,7 @@ export const JobForm = ({
   const [serverError, setServerError] = useState('')
 
   const result = JobInputSchema.safeParse(formValues)
+  const fieldErrors = result.success ? {} : z.flattenError(result.error).fieldErrors
 
   const onSave = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -54,34 +55,32 @@ export const JobForm = ({
 
   return (
     <form className="grid gap-4" noValidate onSubmit={onSave}>
-      <Field data-invalid={submitted && !result.success}>
+      <Field data-invalid={submitted && !!fieldErrors.company}>
         <FieldLabel htmlFor="company">Company</FieldLabel>
         <Input
           id="company"
           type="text"
           placeholder="Company"
-          aria-invalid={submitted && !result.success}
+          aria-invalid={submitted && !!fieldErrors.company}
           value={formValues.company}
           onChange={(e) => onFieldChange('company', e.target.value)}
         />
-        {submitted && !result.success && (
-          <FieldError
-            errors={[{ message: z.flattenError(result.error).fieldErrors.company?.[0] }]}
-          />
+        {submitted && !!fieldErrors.company && (
+          <FieldError errors={[{ message: fieldErrors.company?.[0] }]} />
         )}
       </Field>
-      <Field data-invalid={submitted && !result.success}>
+      <Field data-invalid={submitted && !!fieldErrors.role}>
         <FieldLabel htmlFor="role">Role</FieldLabel>
         <Input
           id="role"
           type="text"
           placeholder="Role"
-          aria-invalid={submitted && !result.success}
+          aria-invalid={submitted && !!fieldErrors.role}
           value={formValues.role}
           onChange={(e) => onFieldChange('role', e.target.value)}
         />
-        {submitted && !result.success && (
-          <FieldError errors={[{ message: z.flattenError(result.error).fieldErrors.role?.[0] }]} />
+        {submitted && !!fieldErrors.role && (
+          <FieldError errors={[{ message: fieldErrors.role?.[0] }]} />
         )}
       </Field>
 
@@ -95,17 +94,17 @@ export const JobForm = ({
         ></ChipGroup>
       </Field>
 
-      <Field data-invalid={submitted && !result.success}>
+      <Field data-invalid={submitted && !!fieldErrors.notes}>
         <FieldLabel htmlFor="notes">Notes</FieldLabel>
         <Textarea
           id="notes"
           placeholder="Notes"
-          aria-invalid={submitted && !result.success}
+          aria-invalid={submitted && !!fieldErrors.notes}
           value={formValues.notes}
           onChange={(e) => onFieldChange('notes', e.target.value)}
         ></Textarea>
-        {submitted && !result.success && (
-          <FieldError errors={[{ message: z.flattenError(result.error).fieldErrors.notes?.[0] }]} />
+        {submitted && !!fieldErrors.notes && (
+          <FieldError errors={[{ message: fieldErrors.notes?.[0] }]} />
         )}
       </Field>
 

@@ -57,14 +57,17 @@ export const request = async <S extends z.ZodType>(options: Options<S>): Promise
     return undefined as z.infer<S>
   }
 
+  let data: unknown
   try {
-    const data = await response.json()
-    const result = options.schema.safeParse(data)
-    if (!result.success) {
-      throw new ApiError({ type: 'parse', message: 'Unexpected response from the server' })
-    }
-    return result.data
+    data = await response.json()
   } catch {
     throw new ApiError({ message: 'Invalid JSON', type: 'parse' })
   }
+
+  const result = options.schema.safeParse(data)
+  if (!result.success) {
+    z.prettifyError(result.error)
+    throw new ApiError({ type: 'parse', message: 'Unexpected response from the server' })
+  }
+  return result.data
 }
